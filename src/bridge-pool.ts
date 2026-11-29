@@ -53,6 +53,8 @@ function spawnWorker(): PersistentWorker {
     stdin: "pipe",
     stdout: "pipe",
     stderr: "ignore",
+    // Never flash a console window when spawning the Node HTTP/2 bridge.
+    windowsHide: true,
   });
 
   const worker: PersistentWorker = {

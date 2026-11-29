@@ -24,6 +24,7 @@ import {
   CURSOR_PROVIDER_ID,
   CURSOR_VARIANT_OPTION,
 } from "./shared/constants.js";
+import { cursorV2Plugin } from "./v2.js";
 
 /**
  * OpenCode plugin that provides Cursor authentication and model access.
@@ -178,4 +179,12 @@ function stripAuthorizationHeader(init?: RequestInit): void {
   }
 }
 
-export default CursorAuthPlugin;
+/**
+ * OpenCode 2 reads the default export as a plugin definition object and calls
+ * `setup`. OpenCode 1 (>= 1.18.29) reads the same object and calls `server()`,
+ * which is the original V1 hook factory, so one package serves both.
+ */
+export default {
+  ...cursorV2Plugin,
+  server: CursorAuthPlugin,
+};

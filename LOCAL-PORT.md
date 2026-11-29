@@ -70,6 +70,14 @@ opencode models | Select-String cursor
 Signed out, this lists `cursor/default` (a "authorize to load models"
 placeholder). Signed in, it lists the real Cursor catalog.
 
+Verified on 2026-11-29 after browser login:
+
+- catalog discovery: **203** `cursor/...` models
+- live request: `opencode run -m cursor/composer-2.5 "Reply with exactly: OK"`
+  returned `OK` through the local proxy
+- `cursor/claude-haiku-4-5` reached Cursor but returned `resource exhausted`
+  (account/model availability, not a plugin failure)
+
 ## Notes
 
 - `dist/` is required at runtime; the config points at the package directory and

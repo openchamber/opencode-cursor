@@ -40,7 +40,7 @@ import {
   LOGIN_PLACEHOLDER_MODELS,
   type CursorModel,
 } from "./models.js";
-import { startProxy } from "./proxy.js";
+import { startProxy, stopProxy } from "./proxy.js";
 import {
   CURSOR_PROVIDER_ID,
   CURSOR_VARIANT_OPTION,
@@ -411,5 +411,12 @@ export const cursorV2Plugin = Plugin.define({
     log.info(
       `[opencode-cursor] V2 provider ready on ${state.baseURL} with ${state.models.length} model(s)`,
     );
+
+    // OpenCode reloads plugins when their files change. Without this, every
+    // reload leaves the previous bridge pool running (two node processes per
+    // reload) until the server exits.
+    return () => {
+      stopProxy();
+    };
   },
 });

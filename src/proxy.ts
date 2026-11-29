@@ -118,6 +118,7 @@ import {
 } from "./conversation/identity.js";
 import { BridgePool, type BridgeHandle } from "./bridge-pool.js";
 import { log } from "./shared/log.js";
+import { spawnBridgeProcess, type BridgeChildProcess } from "./bridge-spawn.js";
 import {
   CURSOR_SELECTION_HEADER,
   decodeCursorModelSelection,
@@ -250,7 +251,8 @@ const MAX_TOTAL_CONVERSATION_BLOB_BYTES = Number(process.env.OPENCODE_CURSOR_MAX
 const MAINTENANCE_INTERVAL_MS = 60 * 1000;
 
 // Bridge pool configuration
-const BRIDGE_POOL_MIN_SIZE = Number(process.env.OPENCODE_CURSOR_BRIDGE_POOL_MIN ?? 2);
+const DEFAULT_BRIDGE_POOL_MIN_SIZE = process.platform === "win32" ? 0 : 2;
+const BRIDGE_POOL_MIN_SIZE = Number(process.env.OPENCODE_CURSOR_BRIDGE_POOL_MIN ?? DEFAULT_BRIDGE_POOL_MIN_SIZE);
 const BRIDGE_POOL_MAX_SIZE = Number(process.env.OPENCODE_CURSOR_BRIDGE_POOL_MAX ?? 4);
 const BRIDGE_POOL_ENABLED = process.env.OPENCODE_CURSOR_BRIDGE_POOL_DISABLED !== "1";
 let bridgePool: BridgePool | undefined;
@@ -528,7 +530,7 @@ interface SpawnBridgeOptions {
 }
 
 function spawnBridge(options: SpawnBridgeOptions): {
-  proc: ReturnType<typeof Bun.spawn>;
+  proc: BridgeChildProcess;
   write: (data: Uint8Array) => void;
   end: () => void;
   kill: () => void;
@@ -537,13 +539,7 @@ function spawnBridge(options: SpawnBridgeOptions): {
   /** True while the bridge subprocess is still running. */
   get alive(): boolean;
 } {
-  const proc = Bun.spawn(["node", BRIDGE_PATH], {
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "ignore",
-    // Never flash a console window when spawning the Node HTTP/2 bridge.
-    windowsHide: true,
-  });
+  const proc = spawnBridgeProcess(BRIDGE_PATH);
 
   const config = JSON.stringify({
     accessToken: options.accessToken,

@@ -1,4 +1,5 @@
 import { resolve as pathResolve } from "node:path";
+import { spawnBridgeProcess } from "./bridge-spawn.js";
 
 export const CURSOR_API_URL =
   process.env.CURSOR_API_URL ?? "https://api2.cursor.sh";
@@ -22,13 +23,7 @@ interface CursorUnaryRpcOptions {
 }
 
 function spawnBridge(options: CursorUnaryRpcOptions) {
-  const proc = Bun.spawn(["node", BRIDGE_PATH], {
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "ignore",
-    // Never flash a console window when spawning the Node HTTP/2 bridge.
-    windowsHide: true,
-  });
+  const proc = spawnBridgeProcess(BRIDGE_PATH);
   proc.stdin.write(
     lpEncode(
       new TextEncoder().encode(

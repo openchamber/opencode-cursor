@@ -10,6 +10,7 @@
  * the idle pool. Dead workers are replaced automatically.
  */
 import { resolve as pathResolve } from "node:path";
+import { spawnBridgeProcess, type BridgeChildProcess } from "./bridge-spawn.js";
 
 const PERSISTENT_BRIDGE_PATH = pathResolve(import.meta.dir, "h2-bridge-persistent.mjs");
 
@@ -42,18 +43,14 @@ interface WorkerCallbacks {
 }
 
 interface PersistentWorker {
-  proc: ReturnType<typeof Bun.spawn>;
+  proc: BridgeChildProcess;
   cbs: WorkerCallbacks;
   /** True while the child process is still running. */
   alive: boolean;
 }
 
 function spawnWorker(): PersistentWorker {
-  const proc = Bun.spawn(["node", PERSISTENT_BRIDGE_PATH], {
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "ignore",
-  });
+  const proc = spawnBridgeProcess(PERSISTENT_BRIDGE_PATH);
 
   const worker: PersistentWorker = {
     proc,
@@ -116,8 +113,7 @@ function spawnWorker(): PersistentWorker {
 function workerSend(worker: PersistentWorker, type: number, payload: Uint8Array): void {
   if (!worker.alive) return;
   try {
-    const stdin = worker.proc.stdin as import("bun").FileSink;
-    stdin.write(encodeTyped(type, payload));
+    worker.proc.stdin.write(encodeTyped(type, payload));
   } catch {
     // stdin closed — worker is dying
   }
